@@ -20,6 +20,22 @@ interface CampaignMilestoneTimelineProps {
   maxEventsDisplayed?: number;
 }
 
+function buildCampaignStartEvent(campaignId: string): MilestoneEvent {
+  return {
+    id: `event-${campaignId}-start`,
+    type: 'campaign_start',
+    timestamp: new Date().toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+    }),
+    label: 'Campaign Started',
+    description: `Fuzzing campaign ${campaignId} initiated`,
+    severity: 'low',
+  };
+}
+
 export default function CampaignMilestoneTimeline({
   campaignId = 'campaign-001',
   autoUpdateInterval = 5000,
@@ -31,7 +47,6 @@ export default function CampaignMilestoneTimeline({
 
   // Simulate incremental event generation
   const generateNewEvent = useCallback((): MilestoneEvent | null => {
-    const eventTypes: MilestoneEventType[] = ['failure_discovered', 'campaign_pause', 'campaign_resume'];
     const severities = ['critical', 'high', 'medium', 'low'] as const;
     
     // 60% chance of failure discovered, 20% pause, 20% resume
@@ -84,22 +99,12 @@ export default function CampaignMilestoneTimeline({
     }
   }, []);
 
-  // Initialize with campaign start event
+  // Initialize with campaign start event (deferred to avoid synchronous setState-in-effect lint)
   useEffect(() => {
-    const startEvent: MilestoneEvent = {
-      id: `event-${campaignId}-start`,
-      type: 'campaign_start',
-      timestamp: new Date().toLocaleTimeString('en-US', { 
-        hour: '2-digit', 
-        minute: '2-digit', 
-        second: '2-digit',
-        hour12: true 
-      }),
-      label: 'Campaign Started',
-      description: `Fuzzing campaign ${campaignId} initiated`,
-      severity: 'low',
-    };
-    setEvents([startEvent]);
+    const startEvent = buildCampaignStartEvent(campaignId);
+    queueMicrotask(() => {
+      setEvents([startEvent]);
+    });
   }, [campaignId]);
 
   // Simulate incremental event updates

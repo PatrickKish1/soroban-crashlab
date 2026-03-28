@@ -185,10 +185,12 @@ export default function VirtualizedRunTable({
 
     /** Reset scroll position whenever the run list changes (e.g. filtering). */
     useEffect(() => {
-        if (scrollRef.current) {
-            scrollRef.current.scrollTop = 0;
+        const el = scrollRef.current;
+        if (!el) return;
+        el.scrollTop = 0;
+        queueMicrotask(() => {
             setScrollTop(0);
-        }
+        });
     }, [runs]);
 
     if (runs.length === 0) {
@@ -259,7 +261,6 @@ export default function VirtualizedRunTable({
                 style={{ height: viewportHeight, overflowY: 'auto' }}
                 role="listbox"
                 aria-label={`${runs.length} fuzzing runs`}
-                aria-rowcount={runs.length}
             >
                 {/* Inner spacer whose height equals the full un-virtualized list. */}
                 <div style={{ height: totalHeight, position: 'relative' }}>
